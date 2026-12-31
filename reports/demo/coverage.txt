@@ -1,0 +1,38 @@
+Name                                   Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------
+src/demandiq/__init__.py                   0      0   100%
+src/demandiq/__main__.py                 115     37    68%   26-28, 32-70, 115, 117, 119-120, 129-130, 134-136, 141, 167
+src/demandiq/api/__init__.py               0      0   100%
+src/demandiq/api/app.py                  191      8    96%   70-72, 123, 137, 199, 204, 300
+src/demandiq/api/client.py                20      2    90%   25-26
+src/demandiq/api/contracts.py             43      0   100%
+src/demandiq/bootstrap.py                 11      6    45%   8-17
+src/demandiq/data/__init__.py              0      0   100%
+src/demandiq/data/demo.py                 33      0   100%
+src/demandiq/data/eda.py                  55     37    33%   45-94
+src/demandiq/data/ingest.py              128      7    95%   40, 45, 65, 103, 109, 154, 160
+src/demandiq/database/__init__.py          0      0   100%
+src/demandiq/database/repository.py       49      3    94%   76-78
+src/demandiq/database/schema.py           57      1    98%   156
+src/demandiq/features/__init__.py          0      0   100%
+src/demandiq/features/panel.py            94      2    98%   100, 134
+src/demandiq/forecasting/__init__.py       0      0   100%
+src/demandiq/forecasting/backtest.py      50      1    98%   47
+src/demandiq/forecasting/metrics.py       46      1    98%   73
+src/demandiq/forecasting/pipeline.py     104      2    98%   99, 156
+src/demandiq/inventory/__init__.py         0      0   100%
+src/demandiq/inventory/policy.py          84      6    93%   13, 36, 87, 95, 107, 138
+src/demandiq/models/__init__.py            0      0   100%
+src/demandiq/models/estimators.py         82     11    87%   16, 31, 115-123
+src/demandiq/monitoring/__init__.py        0      0   100%
+src/demandiq/monitoring/checks.py         69      3    96%   89, 105, 113
+src/demandiq/service.py                   62      3    95%   16, 29, 46
+src/demandiq/settings.py                  13      1    92%   15
+src/demandiq/workers/__init__.py           0      0   100%
+src/demandiq/workers/jobs.py              98     27    72%   23-63, 85-87, 137-142, 158, 167, 177
+src/demandiq/workers/tasks.py              6      6     0%   1-15
+--------------------------------------------------------------------
+TOTAL                                   1410    164    88%
+Coverage XML written to file coverage.xml
+Required test coverage of 80% reached. Total coverage: 88.37%
+37 passed in 69.91s (0:01:09)

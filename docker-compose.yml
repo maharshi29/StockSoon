@@ -1,0 +1,87 @@
+x-app: &app
+  build: .
+  image: stocksoon:local
+  restart: unless-stopped
+  volumes: ["runtime:/app/runtime"]
+  environment: &env
+    DEMAND_MODE: full
+    DATABASE_URL: postgresql+psycopg://stocksoon:${POSTGRES_PASSWORD:?Generate .env first}@postgres:5432/stocksoon
+    REDIS_URL: redis://redis:6379/0
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    ADMIN_KEY: ${ADMIN_KEY:?Generate .env first}
+    MLFLOW_HTTP_REQUEST_MAX_RETRIES: "2"
+    MLFLOW_DISABLE_AGENT_HINT: "1"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stocksoon
+      POSTGRES_DB: stocksoon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env first}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","stocksoon"]
+      interval: 5s
+      retries: 12
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 12
+  mlflow:
+    <<: *app
+    volumes: ["tracking:/tracking"]
+    environment:
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    command: mlflow server --host 0.0.0.0 --port 5000 --workers 1 --allowed-hosts mlflow:5000,localhost:5000,127.0.0.1:5000 --backend-store-uri sqlite:////tracking/mlflow.db --artifacts-destination /tracking/artifacts --serve-artifacts
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      retries: 20
+  backend:
+    <<: *app
+    command: sh -c "alembic upgrade head && python -m stocksoon bootstrap && uvicorn stocksoon.api.app:app --host 0.0.0.0 --port 8000"
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      start_period: 180s
+      retries: 15
+  worker:
+    <<: *app
+    command: celery -A stocksoon.workers.tasks:app worker -l INFO --concurrency=1
+    depends_on:
+      backend: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL","celery -A stocksoon.workers.tasks:app inspect ping -d celery@$$HOSTNAME --timeout 6"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+  dashboard:
+    <<: *app
+    volumes: []
+    environment:
+      API_URL: http://backend:8000
+      ADMIN_KEY: ${ADMIN_KEY:?Generate .env first}
+    command: streamlit run dashboard/app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 10s
+      retries: 12
+volumes:
+  runtime:
+  postgres:
+  redis:
+  tracking:

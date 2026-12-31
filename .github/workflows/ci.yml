@@ -1,0 +1,61 @@
+name: StockSoon checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Scan the checkout for secrets with Gitleaks
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks dir --redact --no-banner "$GITHUB_WORKSPACE"
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.15
+      - run: uv lock --check
+      - run: uv sync --frozen --extra dev
+      - run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+          .venv/bin/python scripts/check_docs.py
+          .venv/bin/pytest --cov=stocksoon --cov-report=xml --cov-report=term --cov-fail-under=80
+      - name: Offline dataset smoke test
+        run: |
+          source .venv/bin/activate
+          alembic upgrade head
+          alembic check
+          python -m stocksoon generate-data --stores 1 --products 3 --days 200
+          python -m stocksoon train --models weekly linear lightgbm
+          python -m stocksoon evaluate
+          python -m stocksoon forecast --horizon 28
+          python -m stocksoon inventory
+          python -m stocksoon monitor
+      - name: Exercise Streamlit against an isolated API
+        run: .venv/bin/python scripts/audit_dashboard.py
+      - name: Check container configuration
+        run: |
+          python scripts/setup_env.py
+          docker compose config --quiet
+      - name: Build service image on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker build -t stocksoon:ci .

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="22" viewBox="0 0 130 22" role="img" aria-label="FastAPI 0.170.8">
+  <title>FastAPI 0.170.8</title>
+  <rect width="130" height="22" rx="4" fill="#19334d"/>
+  <path fill="#265b93" d="M65 0H126Q130 0 130 4V18Q130 22 126 22H65Z"/>
+  <g fill="white" text-anchor="middle" font-family="DejaVu Sans,Verdana,sans-serif" font-size="11">
+    <text x="32.5" y="15">FastAPI</text>
+    <text x="97.5" y="15">0.170.8</text>
+  </g>
+</svg>

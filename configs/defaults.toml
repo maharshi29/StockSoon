@@ -1,0 +1,13 @@
+[training]
+models = ["naive","weekly","mean","linear","forest","lightgbm","xgboost","ets"]
+folds = 3
+coverage = 0.90
+trials = 0
+timeout = 180
+max_rows = 100000
+shap_sample = 120
+[monitoring]
+psi = 0.20
+age_days = 30
+new_days = 7
+degradation = 0.05

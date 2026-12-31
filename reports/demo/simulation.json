@@ -1,0 +1,22 @@
+[
+  {
+    "policy": "Forecast",
+    "stockout_days": 66,
+    "unmet": 1877.0,
+    "demand": 44192.0,
+    "inventory": 111.0422619047619,
+    "holding_cost": 7462.04,
+    "stockout_cost": 3754.0,
+    "fill_rate": 0.9575262490948588
+  },
+  {
+    "policy": "Trailing mean",
+    "stockout_days": 65,
+    "unmet": 1821.0,
+    "demand": 44192.0,
+    "inventory": 120.8375,
+    "holding_cost": 8120.28,
+    "stockout_cost": 3642.0,
+    "fill_rate": 0.9587934467776973
+  }
+]
