@@ -3,7 +3,20 @@ import pytest
 
 from stocksoon.data.demo import simulate_inventory, synthetic
 from stocksoon.data.eda import summaries
-from stocksoon.data.ingest import m5, read_file, validate
+from stocksoon.data.ingest import m5, m5_calendar, read_file, validate
+
+
+def test_organizer_calendar_requires_contiguous_ordered_days(tmp_path):
+    path = tmp_path / "calendar.csv"
+    dates = pd.date_range("2011-01-29", "2016-06-19")
+    frame = pd.DataFrame(dict(date=dates, wm_yr_wk=1, event_name_1="", event_type_1=""))
+    frame.to_csv(path, index=False)
+    cal = m5_calendar(path)
+    assert cal.d.iloc[[0, 1940, 1941, -1]].tolist() == ["d_1", "d_1941", "d_1942", "d_1969"]
+    for invalid in [frame.iloc[1:], frame.iloc[::-1]]:
+        invalid.to_csv(path, index=False)
+        with pytest.raises(ValueError, match="complete ordered"):
+            m5_calendar(path)
 
 
 def test_demo():

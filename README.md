@@ -6,6 +6,10 @@
 
 [Run the demo](#quick-start) · [Compare models](#model-comparison) · [Explore the dashboard](docs/dashboard.md) · [Read the audit](AUDIT_REPORT.md) · [Browse the code](src/stocksoon)
 
+**[Walmart M5 results and reproduction guide](docs/m5.md)** · On the 28-day evaluation period across all 30,490 item-store series, LightGBM achieved **79.98% WAPE** versus **91.59%** for weekly naive. This measures error at the item-store level. The offline demo below uses synthetic sales and a separate test period.
+
+### Synthetic demo results
+
 | Validation WAPE | Unseen 28-day WAPE | Simulated inventory |
 |---|---|---|
 | **25.12%** with LightGBM vs 33.49% with weekly naive | **26.96%** across 1,680 forecasts | **9.80 fewer units** per series-day on average, with **56 more units** of unmet demand |

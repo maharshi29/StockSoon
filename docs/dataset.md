@@ -19,6 +19,8 @@ The second command expects your own file. Use the printed dataset ID with `train
 
 ## Competition data
 
+Use the [M5 evaluation guide](m5.md) to prepare all 30,490 series in `data/processed/m5`, reproduce the published results or load a cross-store sample into the dashboard. The commands below are a separate option for importing individual partitions into the application database under `runtime/`.
+
 Sign in to [M5 Forecasting Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data), review and accept the rules if eligible and use the authorized download. Extract calendar.csv, sell_prices.csv and sales_train_evaluation.csv or sales_train_validation.csv into data/raw/m5. Evaluation takes precedence when both exist. Keep competition files and credentials outside version control.
 
 ```bash
@@ -27,6 +29,6 @@ python -m stocksoon prepare-data --m5 data/raw/m5 --size medium --chunk 64
 python -m stocksoon prepare-data --m5 data/raw/m5 --size full --chunk 64
 ```
 
-Choose one size. Small reads the first 60 series and medium the first 600. Full streams all sales rows. `--limit 100` overrides the size. The sample is ordered, so category and store coverage may be narrow. A chunk of 64 keeps the default small sample in one panel. Each partition prints a separate dataset ID. Use these IDs independently. For a larger single panel increase chunk size only after profiling memory. Full conversion also duplicates accepted records in SQL and can need substantial time and disk. The official files were unavailable for a scale test.
+Choose one size. Small reads the first 60 series and medium the first 600. Full streams all sales rows. `--limit 100` overrides the size. The sample is ordered, so category and store coverage may be narrow. A chunk of 64 keeps the default small sample in one panel. Each partition prints a separate dataset ID. Use these IDs independently. For a larger single panel increase chunk size only after profiling memory. Full conversion also duplicates accepted records in SQL and can need substantial time and disk.
 
 The converter streams price rows into temporary store buckets, restricts items before reading prices, melts only d_N columns and joins d to the calendar. A second join uses store_id, item_id and wm_yr_wk. Item, cat and dept become product, category and department. The first event is retained and National marks the holiday proxy. Promotion stays unknown. Float32 measures and categorical metadata reduce partition size. A fixture verifies out-of-order dates, a missing quote and exclusion of an unrelated price. Results for separate partitions are not an official M5 benchmark.

@@ -137,6 +137,19 @@ def validate(raw: pd.DataFrame, duplicates="reject", returns="reject", missing="
     )
 
 
+def m5_calendar(path):
+    """Support Kaggle's keyed dates and the organizers' unnumbered calendar."""
+    columns = ["date", "d", "wm_yr_wk", "event_name_1", "event_type_1"]
+    cal = pd.read_csv(path, usecols=lambda name: name in columns)
+    if "d" not in cal:
+        expected = pd.date_range("2011-01-29", "2016-06-19")
+        if not expected.equals(pd.DatetimeIndex(pd.to_datetime(cal.date))):
+            raise ValueError("Unnumbered M5 calendar requires the complete ordered date range")
+        cal["d"] = [f"d_{i}" for i in range(1, len(cal) + 1)]
+    cal["is_holiday"] = cal.event_type_1.eq("National").astype("int8")
+    return cal
+
+
 def m5(directory, output, size="small", limit=None, chunk=64):
     """Bounded-memory conversion. Each partition contains complete series."""
     root = Path(directory)
@@ -152,10 +165,7 @@ def m5(directory, output, size="small", limit=None, chunk=64):
     )
     if not sales:
         raise ValueError("Supply sales_train_evaluation or sales_train_validation CSV")
-    cal = pd.read_csv(
-        root / "calendar.csv", usecols=["date", "d", "wm_yr_wk", "event_name_1", "event_type_1"]
-    )
-    cal["is_holiday"] = cal.event_type_1.eq("National").astype("int8")
+    cal = m5_calendar(root / "calendar.csv")
     if chunk < 1 or (limit is not None and limit < 1):
         raise ValueError("M5 chunk and limit must be positive")
     count = limit or {"small": 60, "medium": 600, "full": None}[size]

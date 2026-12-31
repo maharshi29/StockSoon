@@ -163,7 +163,7 @@ Additional checks used `alembic downgrade base` **only on disposable databases**
 
 **Suggested résumé line** — Evaluated eight forecasting methods on 43,800 synthetic retail observations using three expanding windows. Achieved 25.12% validation WAPE versus 33.49% for weekly naive and 26.96% WAPE on a separate 28-day holdout.
 
-The official M5 dataset was unavailable. Only a small conversion fixture was tested. Production traffic, unexpected worker termination, multi-tenant access, hosted services, Windows, macOS and other Python versions remain unverified. The local demo is suitable for showing engineering choices and measured limitations. It provides no evidence of real customer savings or competition performance.
+The original audit tested M5 conversion with a small fixture. See the [subsequent M5 evaluation](docs/m5.md) for results on the competition data. The original audit did not cover production traffic, unexpected worker termination, multi-tenant access, hosted services, Windows, macOS or other Python versions. The local demo provides no evidence of real customer savings or competition performance.
 
 ## Files modified or added
 

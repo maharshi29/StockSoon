@@ -24,7 +24,7 @@ A source-only copy was installed in a new virtual environment using the frozen u
 | Python | 37 tests passed with 88.37% statement coverage across src/stocksoon, including service and worker modules. See reports/demo/coverage.txt. This percentage does not measure the Streamlit script, notebooks, migrations, CI or containers. HTTPX2 was added to the dev extra to resolve the original test client warning. |
 | Optional services | PostgreSQL 16.2 ran the migration and database/HTTP integration checks. A Celery solo worker using Redis 6.2.14 completed a real training job and logged an MLflow run with a local SQLite tracking backend. This separate integration exercise is outside the coverage measurement. |
 | Notebooks | Both notebooks' Python cells ran in order with scripts/check_notebooks.py. A Jupyter kernel could not start in this workspace because the ZeroMQ resolver was denied a network operation. Interactive notebook rendering remains unverified. |
-| M5 | A small fixture tested normalization. No official Kaggle dataset or credentials were supplied. Full-scale memory, runtime and accuracy remain unmeasured. Conversion and training are partitioned. |
+| M5 | The original audit used a small fixture. A [subsequent M5 evaluation](m5.md) processed 59,181,090 rows and scored 853,720 forecasts against actual sales. The application database uses a 70-series sample. |
 | Deployment | Compose YAML and workflow YAML were parsed. Docker was absent. The container image, complete Compose environment, hosted GitHub Actions, Windows and macOS were not executed. No external service was published. |
 
 ## Release contents
