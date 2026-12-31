@@ -2,42 +2,78 @@
 
 ![Python 3.12](docs/badges/python.svg) ![LightGBM 4.7.0](docs/badges/lightgbm.svg) ![XGBoost 3.5.0](docs/badges/xgboost.svg) ![FastAPI 0.170.8](docs/badges/fastapi.svg) ![Streamlit 1.69.0](docs/badges/streamlit.svg) [![MIT license](docs/badges/license.svg)](LICENSE)
 
-**How much should each store order before its next delivery?** StockSoon forecasts daily sales for each product and store, estimates uncertainty and recommends order quantities. The local demo compares eight methods on 43,800 synthetic observations and lets you test how price, promotions and supplier lead time affect the plan.
+StockSoon forecasts daily sales by product and store, estimates uncertainty and recommends order quantities. On Walmart’s **M5 Forecasting – Accuracy** dataset, StockSoon trained one LightGBM model per store and reduced total absolute forecast error by **12.68%** compared with repeating the previous week’s sales.
 
-[Run the demo](#quick-start) · [Compare models](#model-comparison) · [Explore the dashboard](docs/dashboard.md) · [Read the audit](AUDIT_REPORT.md) · [Browse the code](src/stocksoon)
+[M5 results](#walmart-m5-evaluation) · [Quick start](#quick-start) · [Dashboard](docs/dashboard.md) · [Synthetic demo](#model-comparison) · [Source code](src/stocksoon)
 
-**[Walmart M5 results and reproduction guide](docs/m5.md)** · On the 28-day evaluation period across all 30,490 item-store series, LightGBM achieved **79.98% WAPE** versus **91.59%** for weekly naive. This measures error at the item-store level. The offline demo below uses synthetic sales and a separate test period.
+## Walmart M5 evaluation
 
-### Synthetic demo results
+StockSoon processed **59,181,090 daily sales records** covering 3,049 products at 10 stores over 1,941 days. It forecast all 30,490 product-store pairs for May 23 through June 19, 2016, then compared the **853,720 forecasts** with the released sales figures.
 
-| Validation WAPE | Unseen 28-day WAPE | Simulated inventory |
-|---|---|---|
-| **25.12%** with LightGBM vs 33.49% with weekly naive | **26.96%** across 1,680 forecasts | **9.80 fewer units** per series-day on average, with **56 more units** of unmet demand |
+| Method | WAPE ↓ | MAE in units ↓ | RMSE in units ↓ |
+|---|---:|---:|---:|
+| **LightGBM per store** | **79.98%** | **1.1514** | **2.4153** |
+| Repeat the last seven days four times | 91.59% | 1.3187 | 2.9311 |
 
-![StockSoon executive overview with daily recorded sales through December 2024 and a dashed 28-day forecast](docs/images/overview.png)
+**Training window.** Each of the ten models used the final 88 days through May 22. The first 56 days supplied lag and rolling features. The remaining 32 days supplied 97,568 training examples per store, within the 100,000-row limit. Each model used its earlier predictions to forecast later days.
+
+**Reading the scores.** Weighted absolute percentage error (WAPE) divides total absolute error by total observed sales. Lower is better. These scores measure individual product-store pairs. The official M5 leaderboard used a different metric, WRMSSE, across multiple levels of aggregation.
+
+[Methodology and data sources](docs/m5.md) · [Aggregate results](docs/m5_results.json) · [Training and evaluation script](scripts/m5_evaluation.py)
 
 ## Quick start
 
-Open a terminal in the folder containing `pyproject.toml`. With Python 3.12 and uv installed, run the following from a clean checkout.
+Install Python 3.12 and uv. Open a terminal in the folder containing `pyproject.toml` and set up the environment.
 
 ```bash
 uv sync --frozen --python 3.12 --extra explain
+```
+
+### Reproduce the M5 evaluation
+
+Follow the [M5 download instructions](docs/m5.md#reproduce-the-run) to place `calendar.csv`, `sell_prices.csv`, `sales_train_evaluation.csv` and `sales_test_evaluation.csv` in `data/raw/m5/`. Git tracks only the empty folder placeholders. The data files and trained models stay local.
+
+```bash
+uv run --frozen --extra explain python scripts/m5_evaluation.py prepare
+uv run --frozen --extra explain python scripts/m5_evaluation.py forecast
+```
+
+`prepare` joins the sales, calendar and weekly prices. `forecast` trains the ten models, saves their predictions and scores them against the held-out sales. Compare `data/processed/m5/evaluation.json` with the [published scores](docs/m5_results.json).
+
+### Explore M5 in the dashboard
+
+After `prepare`, run these commands and select **M5 Walmart - 7 products x 10 stores** in the sidebar.
+
+```bash
+uv run --frozen --extra explain python scripts/m5_evaluation.py dashboard
 uv run --frozen --extra explain python -m stocksoon demo
 ```
 
-The first run generates the data, fits the models and starts both local services. Subsequent runs reuse the saved model. Keep the terminal open and visit the [dashboard](http://127.0.0.1:8501) or [interactive API](http://127.0.0.1:8000/docs). Press Ctrl+C to stop.
+The dashboard uses **135,870 real sales records** for one product from each of seven departments across all ten stores. It compares eight models on those 70 series. In the recorded run, exponential smoothing won validation and scored **108.35% WAPE** on April 25 through May 22, 2016. The smaller sample and earlier test period make this score unsuitable for direct comparison with the full M5 evaluation. Inventory and supplier assumptions are simulated.
 
-**Keep the demo local.** It allows writes without a key by default. Use synthetic data, keep private files under `runtime/` and review [deployment precautions](docs/deployment.md#full-application) before sharing access.
+### Run without downloading M5
+
+For a self-contained example, run just the following command after environment setup. On a fresh checkout it generates synthetic sales, fits the models and starts both services. Subsequent runs reuse the saved model.
+
+```bash
+uv run --frozen --extra explain python -m stocksoon demo
+```
+
+For either dashboard option, keep the terminal open and visit the [dashboard](http://127.0.0.1:8501) or [interactive API](http://127.0.0.1:8000/docs). Press Ctrl+C to stop.
+
+**Keep the demo local.** It allows writes without a key by default. Keep private files under `runtime/` and review [deployment precautions](docs/deployment.md#full-application) before sharing access.
 
 If port 8501 is unavailable, the demo tries [port 8601](http://127.0.0.1:8601). The terminal prints the selected dashboard URL. Set `UI_PORT` to choose a specific port.
 
 [Windows setup](docs/deployment.md#windows) · [macOS setup](docs/deployment.md#macos) · [Linux setup](docs/deployment.md#linux) · [Troubleshooting](docs/troubleshooting.md)
 
-**Try one decision.** In **Demand forecasting**, select `P002` and `S01`, choose 28 days and generate the forecast. In **Inventory optimization**, calculate orders with the default policy. The [saved example](reports/demo/inventory.csv) has 69 units on hand, 63 on order and three backordered. Its position is 129 units. The nine-day target is 192.66 units, so the recommendation rounds up to **64 units**.
-
 ## Model comparison
 
-The seeded panel contains 20 products across three stores over 730 days. Each model made 5,040 validation forecasts across three successive 28-day windows. Weighted absolute percentage error (WAPE) divides total absolute error by total observed sales. Lower is better.
+The **synthetic demo** compares eight methods on 43,800 generated sales records covering 20 products across three stores over 730 days. Each model made 5,040 validation forecasts across three successive 28-day windows.
+
+![Synthetic demo with daily sales through December 2024 and a dashed 28-day forecast](docs/images/overview.png)
+
+**Try one decision.** Select the synthetic demo dataset. In **Demand forecasting**, select `P002` and `S01`, choose 28 days and generate the forecast. In **Inventory optimization**, calculate orders with the default policy. The [saved example](reports/demo/inventory.csv) has 69 units on hand, 63 on order and three backordered. Its position is 129 units. The nine-day target is 192.66 units, so the recommendation rounds up to **64 units**.
 
 | Model | Validation WAPE | MAE, units | RMSE, units |
 |---|---:|---:|---:|
@@ -56,7 +92,7 @@ LightGBM reduced validation WAPE by **24.98% relative to weekly naive**, calcula
 
 ## Results and limitations
 
-**Final evaluation.** Only the selected configuration was scored on December 3–30, 2024. Its [holdout results](reports/demo/test.json) show 26.96% WAPE, 7.09 units MAE and 10.80 units RMSE. Predictions averaged 1.51 units below actual sales per product-store day. Empirical 90% intervals covered **86.49%** of observations. This undercoverage matters for planning safety stock.
+**Synthetic holdout.** Only the selected configuration was scored on December 3–30, 2024. Its [holdout results](reports/demo/test.json) show 26.96% WAPE, 7.09 units MAE and 10.80 units RMSE. Predictions averaged 1.51 units below actual sales per product-store day. Empirical 90% intervals covered **86.49%** of observations. This undercoverage matters for planning safety stock.
 
 **Inventory decision.** The simulation gave both policies the same starting inventory, supplier terms and demand. The forecast policy carried less inventory while missing more sales. A buyer who prioritizes availability should test a larger buffer before switching.
 
@@ -68,6 +104,8 @@ LightGBM reduced validation WAPE by **24.98% relative to weekly naive**, calcula
 The [simulation](reports/demo/simulation.json) covers one synthetic period. Real demand can be hidden by stockouts. No retailer savings, official M5 ranking or production performance have been established. See the [stock policy and assumptions](docs/inventory_optimization.md).
 
 ## Machine learning workflow
+
+The diagram shows how the synthetic demo selects a model. The [full M5 evaluation](docs/m5.md) fits LightGBM separately for each store.
 
 ```mermaid
 flowchart TD
@@ -144,7 +182,8 @@ uv run --frozen --extra dev --extra explain python scripts/audit_dashboard.py
 
 | Task | Start here |
 |---|---|
-| Import daily sales | [Sample CSV](data/sample/example.csv) · [Data contract and M5](docs/dataset.md) |
+| Run Walmart M5 | [Data and commands](docs/m5.md) · [Evaluation code](scripts/m5_evaluation.py) · [Results](docs/m5_results.json) |
+| Import daily sales | [Synthetic sample CSV](data/sample/example.csv) · [Data contract](docs/dataset.md) |
 | Follow the experiment | [Notebooks](notebooks) · [Estimators](src/stocksoon/models) · [Backtesting](src/stocksoon/forecasting) · [Run evidence](reports/demo) |
 | Trace a decision | [Dashboard](dashboard/app.py) · [API](src/stocksoon/api) · [Orders](src/stocksoon/inventory) · [Monitoring](docs/monitoring.md) |
 | Maintain the project | [Tests](tests) · [Migrations](migrations) · [Contributing](CONTRIBUTING.md) · [Release checklist](.github/PRE_PUBLICATION.md) |
